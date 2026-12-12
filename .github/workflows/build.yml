@@ -25,7 +25,18 @@ jobs:
       - name: Install Android SDK dan NDK
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;25.2.9519653"
+          sdkmanager --sdk_root=/usr/local/lib/android/sdk "platform-tools" "platforms;android-33" "build-tools;35.0.0" "ndk;25.2.9519653"
+
+      - name: Fix SDK Manager path for Buildozer
+        run: |
+          SDK_ROOT=/usr/local/lib/android/sdk
+          mkdir -p "$SDK_ROOT/tools/bin"
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager tidak ditemukan"
+            exit 1
+          fi
+          ln -sf "$SDKMANAGER" "$SDK_ROOT/tools/bin/sdkmanager"
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -40,7 +51,7 @@ jobs:
       - name: Compile library C untuk Android
         run: |
           mkdir -p libs/arm64-v8a
-          $ANDROID_HOME/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang -shared -fPIC -DLIB keuangan.c -o libs/arm64-v8a/libkeuangan.so
+          /usr/local/lib/android/sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang -shared -fPIC -DLIB keuangan.c -o libs/arm64-v8a/libkeuangan.so
 
       - name: Build APK
         run: buildozer android debug
